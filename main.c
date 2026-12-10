@@ -369,8 +369,24 @@ void display_usage_history(const UsageRecord history[], int count, double power_
 /* ================= Adila (TODO) ================= */
 
 /* TODO Adila: return 1 if hour is 0-23 and minute is 0-59, otherwise 0. */
+int read_integer(int *value)
+{
+    int ok;
+    int ch;
+
+    ok = (scanf("%d", value) == 1);
+    while ((ch = getchar()) != '\n' && ch != EOF)
+    {
+    }
+    return ok;
+}
+
 int validate_time_input(int hour, int minute)
 {
+    if (hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59)
+    {
+        return 1;
+    }
     return 0;
 }
 
