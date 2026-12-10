@@ -394,26 +394,116 @@ void toggle_alarm_enabled(AlarmClock *clock)
 
 /* ================= Advait (TODO) ================= */
 
-/* TODO Advait: +1 second with roll-over, snooze countdown, start Ringing. */
+/* Moves the clock forward one second (with minute/hour/day roll-over),
+ * counts the snooze down, and starts Ringing when the alarm time is reached
+ * or the snooze time is over. */
 void advance_one_second(AlarmClock *clock)
 {
-    printf("[TODO Advait] advance_one_second is not written yet.\n");
+    TimeOfDay *t = &clock->current_time;
+
+    if (clock->mode == MODE_OFF)
+    {
+        printf("The clock is off.\n");
+        return;
+    }
+
+    /* 1. the clock moves forward one second */
+    t->second++;
+    if (t->second >= 60)
+    {
+        t->second = 0;
+        t->minute++;
+        if (t->minute >= 60)
+        {
+            t->minute = 0;
+            t->hour++;
+            if (t->hour >= 24)
+            {
+                t->hour = 0;
+            }
+        }
+    }
+    clock->mode_seconds++;
+
+    /* 2. check what this second changes */
+    if (clock->mode == MODE_SNOOZED)
+    {
+        clock->remaining_time--;
+        if (clock->remaining_time <= 0)
+        {
+            clock->remaining_time = 0;
+            printf("Snooze time is over!\n");
+            change_mode(clock, MODE_RINGING);
+        }
+    }
+    else if (clock->mode == MODE_DISPLAYING_TIME
+             && clock->alarm_enabled
+             && t->hour == clock->alarm_time.hour
+             && t->minute == clock->alarm_time.minute
+             && t->second == 0)
+    {
+        printf("Alarm time reached!\n");
+        change_mode(clock, MODE_RINGING);
+    }
 }
 
-/* TODO Advait: start a 300 s snooze, or the max-snooze safety stop on the 4th. */
+/* Starts a 300 s snooze if fewer than three snoozes were used.
+ * On the 4th snooze (more than three) the alarm is stopped and disarmed. */
 void handle_snooze(AlarmClock *clock)
 {
-    printf("[TODO Advait] handle_snooze is not written yet.\n");
+    if (clock->mode != MODE_RINGING)
+    {
+        printf("Snooze only works while the alarm is ringing.\n");
+        return;
+    }
+
+    if (clock->snooze_count < MAX_SNOOZE_COUNT)
+    {
+        clock->snooze_count++;
+        clock->remaining_time = SNOOZE_SECONDS;
+        change_mode(clock, MODE_SNOOZED);
+        printf("Snoozed (%d of %d). The alarm rings again in %d s.\n",
+               clock->snooze_count, MAX_SNOOZE_COUNT, SNOOZE_SECONDS);
+    }
+    else
+    {
+        /* safety condition: snoozed more than three times */
+        clock->safety_status = SAFETY_MAX_SNOOZE_EXCEEDED;
+        clock->alarm_enabled = 0;
+        clock->snooze_count = 0;
+        clock->remaining_time = 0;
+        change_mode(clock, MODE_DISPLAYING_TIME);
+        printf("Snoozed more than three times, alarm cancelled.\n");
+    }
 }
 
-/* TODO Advait: stop the alarm, reset snooze_count and remaining_time. */
+/* Stops a ringing or snoozed alarm, resets the snooze counter and the
+ * remaining time, and returns to Displaying Time. */
 void dismiss_alarm(AlarmClock *clock)
 {
-    printf("[TODO Advait] dismiss_alarm is not written yet.\n");
+    if (clock->mode != MODE_RINGING && clock->mode != MODE_SNOOZED)
+    {
+        printf("There is no active alarm to dismiss.\n");
+        return;
+    }
+
+    clock->snooze_count = 0;
+    clock->remaining_time = 0;
+    change_mode(clock, MODE_DISPLAYING_TIME);
+    printf("Alarm dismissed.\n");
 }
 
-/* TODO Advait: switch between 24-hour and 12-hour AM/PM display. */
+/* Switches between 24-hour and 12-hour AM/PM display. */
 void toggle_hour_format(AlarmClock *clock)
 {
-    printf("[TODO Advait] toggle_hour_format is not written yet.\n");
+    if (clock->is_24_hour)
+    {
+        clock->is_24_hour = 0;
+        printf("Format: 12-hour AM/PM\n");
+    }
+    else
+    {
+        clock->is_24_hour = 1;
+        printf("Format: 24-hour\n");
+    }
 }
