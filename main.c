@@ -1,0 +1,419 @@
+/*
+ * Group 11 - Assignment PA (Final Project)
+ * Adila Rafa Oktodio      2606777830
+ * Advait Shinde           2606818742
+ * Cycilia Yuniarti        2606819676
+ * Fathidhia Athamaheera   2606819695
+ * Description: Digital alarm clock simulation (based on Casio DQ-748)
+ *              with alarm, snooze, safety conditions and usage history.
+ *
+ * Compile: gcc main.c -o alarm_clock -Wall
+ */
+
+#include <stdio.h>
+
+#define MAX_NAME_LEN 50
+#define MAX_HISTORY 50
+#define MAX_SNOOZE_COUNT 3
+#define SNOOZE_SECONDS 300
+#define MENU_COUNT 9
+
+/* ---------- Enums ---------- */
+
+typedef enum {
+    MODE_OFF, MODE_DISPLAYING_TIME, MODE_SETTING, MODE_RINGING, MODE_SNOOZED
+} ClockMode;
+
+typedef enum {
+    SAFETY_OK, SAFETY_INVALID_ALARM_TIME, SAFETY_MAX_SNOOZE_EXCEEDED
+} SafetyStatus;
+
+/* ---------- Strings (indexed by the enums / menu number - 1) ---------- */
+
+const char *MODE_NAMES[] = {"Off", "Displaying Time", "Setting", "Ringing", "Snoozed"};
+
+const char *SAFETY_NAMES[] = {"OK", "Invalid alarm time", "Snoozed more than three times"};
+
+const char *MENU_NAMES[MENU_COUNT] = {
+    "Power On / Off",
+    "Run One Second (Enter)",
+    "Set Time",
+    "Set Alarm",
+    "Enable / Disable Alarm",
+    "Snooze",
+    "Stop / Dismiss Alarm",
+    "12 / 24 Hour Mode",
+    "View Usage History"
+};
+
+/* ---------- Structs ---------- */
+
+typedef struct {
+    int hour;     /* 0-23 */
+    int minute;   /* 0-59 */
+    int second;   /* 0-59 */
+} TimeOfDay;
+
+typedef struct {
+    ClockMode mode;
+    char setting[MAX_NAME_LEN];   /* e.g. "24H, alarm 07:00 ON", "Snooze #2" */
+    int duration_seconds;
+} UsageRecord;
+
+typedef struct {
+    char appliance_name[MAX_NAME_LEN];  /* "Digital Alarm Clock" */
+    double power_watts;                 /* rated power, assumed 3.0 W */
+    ClockMode mode;
+    TimeOfDay current_time;
+    TimeOfDay alarm_time;
+    int alarm_enabled;                  /* 1 = ON, 0 = OFF */
+    int is_24_hour;                     /* 1 = 24-hour, 0 = 12-hour AM/PM */
+    int snooze_count;                   /* 0-3 */
+    int remaining_time;                 /* snooze countdown in seconds */
+    int mode_seconds;                   /* seconds spent in the current mode */
+    SafetyStatus safety_status;
+    UsageRecord history[MAX_HISTORY];   /* usage history: array of structs */
+    int history_count;                  /* never exceeds MAX_HISTORY */
+} AlarmClock;
+
+/* ---------- Prototypes ---------- */
+
+/* Fathidhia */
+void init_clock(AlarmClock *clock);
+void display_status_and_menu(const AlarmClock *clock);
+int read_menu_choice(int min, int max);
+void power_toggle(AlarmClock *clock);
+/* helpers added by Fathidhia (not in TK-4 list) */
+void print_time(const TimeOfDay *t, int is_24_hour, int show_seconds);
+int is_choice_allowed(const AlarmClock *clock, int choice);
+
+/* Cycilia */
+const char *get_mode_name(ClockMode mode);
+void record_usage(UsageRecord history[], int *count, ClockMode mode, const char *setting, int duration);
+void change_mode(AlarmClock *clock, ClockMode new_mode);
+void display_usage_history(const UsageRecord history[], int count, double power_watts);
+
+/* Adila */
+int validate_time_input(int hour, int minute);
+void set_current_time(AlarmClock *clock);
+void set_alarm_time(AlarmClock *clock);
+void toggle_alarm_enabled(AlarmClock *clock);
+
+/* Advait */
+void advance_one_second(AlarmClock *clock);
+void handle_snooze(AlarmClock *clock);
+void dismiss_alarm(AlarmClock *clock);
+void toggle_hour_format(AlarmClock *clock);
+
+/* ---------- main ---------- */
+
+int main(void)
+{
+    AlarmClock clock;
+    int choice;
+    int running = 1;
+
+    init_clock(&clock);
+    printf("===== %s =====\n", clock.appliance_name);
+
+    while (running)
+    {
+        display_status_and_menu(&clock);
+        choice = read_menu_choice(1, MENU_COUNT);
+
+        if (!is_choice_allowed(&clock, choice))
+        {
+            printf("That button is not available now.\n");
+            continue;
+        }
+
+        switch (choice)
+        {
+            case 1:
+                power_toggle(&clock);
+                if (clock.mode == MODE_OFF)
+                {
+                    running = 0;
+                }
+                break;
+            case 2:
+                advance_one_second(&clock);
+                break;
+            case 3:
+                set_current_time(&clock);
+                break;
+            case 4:
+                set_alarm_time(&clock);
+                break;
+            case 5:
+                toggle_alarm_enabled(&clock);
+                break;
+            case 6:
+                handle_snooze(&clock);
+                break;
+            case 7:
+                dismiss_alarm(&clock);
+                break;
+            case 8:
+                toggle_hour_format(&clock);
+                break;
+            case 9:
+                display_usage_history(clock.history, clock.history_count, clock.power_watts);
+                break;
+            default:
+                printf("Invalid choice.\n");
+                break;
+        }
+    }
+
+    /* usage summary and goodbye message when the clock is turned off */
+    display_usage_history(clock.history, clock.history_count, clock.power_watts);
+    printf("Goodbye!\n");
+    return 0;
+}
+
+/* ================= Fathidhia (TODO) ================= */
+
+/* Fills the starting state of the clock. */
+void init_clock(AlarmClock *clock)
+{
+    const char *name = "Digital Alarm Clock";
+    int i = 0;
+
+    /* copy the name without going past the end of the array */
+    while (name[i] != '\0' && i < MAX_NAME_LEN - 1)
+    {
+        clock->appliance_name[i] = name[i];
+        i++;
+    }
+    clock->appliance_name[i] = '\0';
+
+    clock->power_watts = 3.0;
+    clock->mode = MODE_OFF;
+    clock->current_time.hour = 0;
+    clock->current_time.minute = 0;
+    clock->current_time.second = 0;
+    clock->alarm_time.hour = 0;
+    clock->alarm_time.minute = 0;
+    clock->alarm_time.second = 0;
+    clock->alarm_enabled = 0;
+    clock->is_24_hour = 1;
+    clock->snooze_count = 0;
+    clock->remaining_time = 0;
+    clock->mode_seconds = 0;
+    clock->safety_status = SAFETY_OK;
+    clock->history_count = 0;
+}
+
+/* Prints a time as HH:MM[:SS] in 24-hour or 12-hour AM/PM format. */
+void print_time(const TimeOfDay *t, int is_24_hour, int show_seconds)
+{
+    int h = t->hour;
+    const char *suffix = "";
+
+    if (!is_24_hour)
+    {
+        suffix = (h >= 12) ? " PM" : " AM";
+        h = h % 12;
+        if (h == 0)
+        {
+            h = 12;
+        }
+    }
+
+    printf("%02d:%02d", h, t->minute);
+    if (show_seconds)
+    {
+        printf(":%02d", t->second);
+    }
+    printf("%s", suffix);
+}
+
+/* Returns 1 if the menu button can be used in the clock's current mode. */
+int is_choice_allowed(const AlarmClock *clock, int choice)
+{
+    ClockMode m = clock->mode;
+
+    if (choice == 1)
+    {
+        return 1;               /* power button works in every mode */
+    }
+    if (m == MODE_OFF)
+    {
+        return 0;               /* nothing else works while Off */
+    }
+
+    switch (choice)
+    {
+        case 2:
+            return (m == MODE_DISPLAYING_TIME || m == MODE_RINGING || m == MODE_SNOOZED);
+        case 3:
+        case 4:
+        case 5:
+        case 8:
+        case 9:
+            return (m == MODE_DISPLAYING_TIME);
+        case 6:
+            return (m == MODE_RINGING);
+        case 7:
+            return (m == MODE_RINGING || m == MODE_SNOOZED);
+        default:
+            return 0;
+    }
+}
+
+/* Prints the clock status and only the buttons allowed in the current mode. */
+void display_status_and_menu(const AlarmClock *clock)
+{
+    int i;
+
+    printf("\n----------------------------------------\n");
+    printf("Time   : ");
+    print_time(&clock->current_time, clock->is_24_hour, 1);
+    printf("\nMode   : %s\n", get_mode_name(clock->mode));
+
+    printf("Alarm  : %s (", clock->alarm_enabled ? "ON" : "OFF");
+    print_time(&clock->alarm_time, clock->is_24_hour, 0);
+    printf(")\n");
+
+    printf("Snooze : %d of %d used", clock->snooze_count, MAX_SNOOZE_COUNT);
+    if (clock->mode == MODE_SNOOZED)
+    {
+        printf(", %d s left", clock->remaining_time);
+    }
+    printf("\nSafety : %s\n", SAFETY_NAMES[clock->safety_status]);
+
+    if (clock->mode == MODE_RINGING)
+    {
+        printf("*** ALARM RINGING! ***\n");
+    }
+
+    printf("Buttons:\n");
+    for (i = 1; i <= MENU_COUNT; i++)
+    {
+        if (is_choice_allowed(clock, i))
+        {
+            printf("  %d. %s\n", i, MENU_NAMES[i - 1]);
+        }
+    }
+}
+
+/* Reads a menu number; asks again until it is an integer from min to max. */
+int read_menu_choice(int min, int max)
+{
+    int choice = 0;
+    int valid = 0;
+    int ch;
+
+    while (!valid)
+    {
+        printf("Choose (%d-%d): ", min, max);
+        if (scanf("%d", &choice) == 1 && choice >= min && choice <= max)
+        {
+            valid = 1;
+        }
+        else
+        {
+            printf("Invalid choice.\n");
+        }
+
+        /* throw away the rest of the line, e.g. letters like "abc" */
+        while ((ch = getchar()) != '\n' && ch != EOF)
+        {
+        }
+    }
+    return choice;
+}
+
+/* Turns the clock on (Displaying Time) or off (logs the last period). */
+void power_toggle(AlarmClock *clock)
+{
+    if (clock->mode == MODE_OFF)
+    {
+        change_mode(clock, MODE_DISPLAYING_TIME);
+        printf("Clock turned ON.\n");
+    }
+    else
+    {
+        change_mode(clock, MODE_OFF);
+        printf("Clock turned OFF.\n");
+    }
+}
+
+/* ================= Cycilia (TODO) ================= */
+
+/* TODO Cycilia: add the "Unknown" check for a mode outside the array. */
+const char *get_mode_name(ClockMode mode)
+{
+    return MODE_NAMES[mode];
+}
+
+/* TODO Cycilia: add one record if there is space, else print "history full". */
+void record_usage(UsageRecord history[], int *count, ClockMode mode, const char *setting, int duration)
+{
+    printf("[TODO Cycilia] record_usage is not written yet.\n");
+}
+
+/* TODO Cycilia: log the old mode's period with record_usage, reset mode_seconds. */
+void change_mode(AlarmClock *clock, ClockMode new_mode)
+{
+    clock->mode = new_mode;
+}
+
+/* TODO Cycilia: print every record, number of uses, total time and kWh. */
+void display_usage_history(const UsageRecord history[], int count, double power_watts)
+{
+    printf("[TODO Cycilia] display_usage_history is not written yet.\n");
+}
+
+/* ================= Adila (TODO) ================= */
+
+/* TODO Adila: return 1 if hour is 0-23 and minute is 0-59, otherwise 0. */
+int validate_time_input(int hour, int minute)
+{
+    return 0;
+}
+
+/* TODO Adila: enter Setting, read hour and minute, validate, update the clock. */
+void set_current_time(AlarmClock *clock)
+{
+    printf("[TODO Adila] set_current_time is not written yet.\n");
+}
+
+/* TODO Adila: read alarm time; store it if valid, else INVALID_ALARM_TIME. */
+void set_alarm_time(AlarmClock *clock)
+{
+    printf("[TODO Adila] set_alarm_time is not written yet.\n");
+}
+
+/* TODO Adila: arm or disarm the alarm (refuse while the alarm time is invalid). */
+void toggle_alarm_enabled(AlarmClock *clock)
+{
+    printf("[TODO Adila] toggle_alarm_enabled is not written yet.\n");
+}
+
+/* ================= Advait (TODO) ================= */
+
+/* TODO Advait: +1 second with roll-over, snooze countdown, start Ringing. */
+void advance_one_second(AlarmClock *clock)
+{
+    printf("[TODO Advait] advance_one_second is not written yet.\n");
+}
+
+/* TODO Advait: start a 300 s snooze, or the max-snooze safety stop on the 4th. */
+void handle_snooze(AlarmClock *clock)
+{
+    printf("[TODO Advait] handle_snooze is not written yet.\n");
+}
+
+/* TODO Advait: stop the alarm, reset snooze_count and remaining_time. */
+void dismiss_alarm(AlarmClock *clock)
+{
+    printf("[TODO Advait] dismiss_alarm is not written yet.\n");
+}
+
+/* TODO Advait: switch between 24-hour and 12-hour AM/PM display. */
+void toggle_hour_format(AlarmClock *clock)
+{
+    printf("[TODO Advait] toggle_hour_format is not written yet.\n");
+}
