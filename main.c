@@ -466,7 +466,27 @@ void set_alarm_time(AlarmClock *clock)
 /* TODO Adila: arm or disarm the alarm (refuse while the alarm time is invalid). */
 void toggle_alarm_enabled(AlarmClock *clock)
 {
-    printf("[TODO Adila] toggle_alarm_enabled is not written yet.\n");
+    /* alarm is on so turn it off */
+    if (clock->alarm_enabled == 1)
+    {
+        clock->alarm_enabled = 0;
+        printf("Alarm is OFF\n");
+        return;
+    }
+
+    /* cannot turn on if the alarm time is invalid */
+    if (clock->safety_status == SAFETY_INVALID_ALARM_TIME)
+    {
+        printf("Cannot turn on the alarm, set a valid alarm time first.\n");
+        return;
+    }
+
+    clock->alarm_enabled = 1;
+    clock->snooze_count = 0;
+    clock->safety_status = SAFETY_OK;   /* clears the snooze warnning if there was one */
+    printf("Alarm is ON (");
+    print_time(&clock->alarm_time, clock->is_24_hour, 0);
+    printf(")\n");
 }
 
 /* ================= Advait (TODO) ================= */
