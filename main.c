@@ -393,7 +393,36 @@ int validate_time_input(int hour, int minute)
 /* TODO Adila: enter Setting, read hour and minute, validate, update the clock. */
 void set_current_time(AlarmClock *clock)
 {
-    printf("[TODO Adila] set_current_time is not written yet.\n");
+    int h = 0, m = 0;
+    int valid = 0;
+
+    change_mode(clock, MODE_SETTING);
+
+    printf("Enter hour (0-23): ");
+    if (read_integer(&h))
+    {
+        printf("Enter minute (0-59): ");
+        if (read_integer(&m) && validate_time_input(h, m))
+        {
+            valid = 1;
+        }
+    }
+
+    if (valid)
+    {
+        clock->current_time.hour = h;
+        clock->current_time.minute = m;
+        clock->current_time.second = 0;   /* start from 0 seconds */
+        printf("Time is now ");
+        print_time(&clock->current_time, clock->is_24_hour, 1);
+        printf("\n");
+    }
+    else
+    {
+        printf("Invalid time Hour must be 0-23 and minute 0-59.\n");
+    }
+
+    change_mode(clock, MODE_DISPLAYING_TIME);
 }
 
 /* TODO Adila: read alarm time; store it if valid, else INVALID_ALARM_TIME. */
