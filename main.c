@@ -428,7 +428,39 @@ void set_current_time(AlarmClock *clock)
 /* TODO Adila: read alarm time; store it if valid, else INVALID_ALARM_TIME. */
 void set_alarm_time(AlarmClock *clock)
 {
-    printf("[TODO Adila] set_alarm_time is not written yet.\n");
+    int h = 0, m = 0;
+    int valid = 0;
+
+    change_mode(clock, MODE_SETTING);
+
+    printf("Enter alarm hour (0-23): ");
+    if (read_integer(&h))
+    {
+        printf("Enter alarm minute (0-59): ");
+        if (read_integer(&m) && validate_time_input(h, m))
+        {
+            valid = 1;
+        }
+    }
+
+    if (valid)
+    {
+        clock->alarm_time.hour = h;
+        clock->alarm_time.minute = m;
+        clock->alarm_time.second = 0;
+        clock->safety_status = SAFETY_OK;
+        printf("Alarm set to ");
+        print_time(&clock->alarm_time, clock->is_24_hour, 0);
+        printf("\n");
+    }
+    else
+    {
+        clock->safety_status = SAFETY_INVALID_ALARM_TIME;
+        clock->alarm_enabled = 0;   /* dont let a wrong alarm ring */
+        printf("Invalid alarm time Alarm is turned off.\n");
+    }
+
+    change_mode(clock, MODE_DISPLAYING_TIME);
 }
 
 /* TODO Adila: arm or disarm the alarm (refuse while the alarm time is invalid). */
