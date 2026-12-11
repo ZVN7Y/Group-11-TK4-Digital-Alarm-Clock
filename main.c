@@ -384,8 +384,23 @@ void record_usage(UsageRecord history[], int *count, ClockMode mode, const char 
 /* TODO Cycilia: log the old mode's period with record_usage, reset mode_seconds. */
 void change_mode(AlarmClock *clock, ClockMode new_mode)
 {
+    char setting[MAX_NAME_LEN];
+
+    if (clock->mode_seconds > 0)
+    {
+        snprintf(setting, MAX_NAME_LEN, "%s, alarm %02d:%02d %s",
+                 clock->is_24_hour ? "24H" : "12H",
+                 clock->alarm_time.hour,
+                 clock->alarm_time.minute,
+                 clock->alarm_enabled ? "ON" : "OFF");
+        record_usage(clock->history, &clock->history_count,
+                     clock->mode, setting, clock->mode_seconds);
+    }
+
     clock->mode = new_mode;
+    clock->mode_seconds = 0;
 }
+
 
 /* TODO Cycilia: print every record, number of uses, total time and kWh. */
 void display_usage_history(const UsageRecord history[], int count, double power_watts)
