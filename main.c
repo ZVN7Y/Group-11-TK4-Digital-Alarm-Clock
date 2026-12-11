@@ -355,9 +355,30 @@ const char *get_mode_name(ClockMode mode)
 }
 
 /* TODO Cycilia: add one record if there is space, else print "history full". */
+/* Adds one record to the history if there is space, otherwise prints a
+ * "history full" warning. The array is never written out of bounds. */
 void record_usage(UsageRecord history[], int *count, ClockMode mode, const char *setting, int duration)
 {
-    printf("[TODO Cycilia] record_usage is not written yet.\n");
+    int i = 0;
+
+    if (*count >= MAX_HISTORY)
+    {
+        printf("Warning: history full, this record was not saved.\n");
+        return;
+    }
+
+    history[*count].mode = mode;
+
+    /* copy the setting text without going past the end of the array */
+    while (setting[i] != '\0' && i < MAX_NAME_LEN - 1)
+    {
+        history[*count].setting[i] = setting[i];
+        i++;
+    }
+    history[*count].setting[i] = '\0';
+
+    history[*count].duration_seconds = duration;
+    (*count)++;
 }
 
 /* TODO Cycilia: log the old mode's period with record_usage, reset mode_seconds. */
