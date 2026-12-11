@@ -496,16 +496,9 @@ void dismiss_alarm(AlarmClock *clock)
 }
 
 /* Switches between 24-hour and 12-hour AM/PM display. */
+/* Switches between 24-hour and 12-hour AM/PM display. */
 void toggle_hour_format(AlarmClock *clock)
 {
-    if (clock->is_24_hour)
-    {
-        clock->is_24_hour = 0;
-        printf("Format: 12-hour AM/PM\n");
-    }
-    else
-    {
-        clock->is_24_hour = 1;
-        printf("Format: 24-hour\n");
-    }
+    clock->is_24_hour = !clock->is_24_hour;
+    printf("Time format: %s\n", clock->is_24_hour ? "24-hour" : "12-hour AM/PM");
 }
