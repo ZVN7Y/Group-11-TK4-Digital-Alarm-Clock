@@ -116,6 +116,7 @@ int main(void)
     init_clock(&clock);
     printf("===== %s =====\n", clock.appliance_name);
 
+    /* menu loop: show the state, read a button, run its action */
     while (running)
     {
         display_status_and_menu(&clock);
@@ -127,6 +128,7 @@ int main(void)
             continue;
         }
 
+        /* each case calls the function for that button */
         switch (choice)
         {
             case 1:
@@ -172,7 +174,7 @@ int main(void)
     return 0;
 }
 
-/* ================= Fathidhia (TODO) ================= */
+/* ================= Fathidhia ================= */
 
 /* Fills the starting state of the clock. */
 void init_clock(AlarmClock *clock)
@@ -340,9 +342,8 @@ void power_toggle(AlarmClock *clock)
     }
 }
 
-/* ================= Cycilia (TODO) ================= */
+/* ================= Cycilia ================= */
 
-/* TODO Cycilia: add the "Unknown" check for a mode outside the array. */
 /* Returns the mode name from MODE_NAMES, or "Unknown" if the value is
  * outside the array. */
 const char *get_mode_name(ClockMode mode)
@@ -356,7 +357,6 @@ const char *get_mode_name(ClockMode mode)
     return MODE_NAMES[m];
 }
 
-/* TODO Cycilia: add one record if there is space, else print "history full". */
 /* Adds one record to the history if there is space, otherwise prints a
  * "history full" warning. The array is never written out of bounds. */
 void record_usage(UsageRecord history[], int *count, ClockMode mode, const char *setting, int duration)
@@ -383,7 +383,6 @@ void record_usage(UsageRecord history[], int *count, ClockMode mode, const char 
     (*count)++;
 }
 
-/* TODO Cycilia: log the old mode's period with record_usage, reset mode_seconds. */
 /* Logs the period of the old mode with record_usage (if it lasted at least
  * one second), then switches to new_mode and resets mode_seconds. */
 void change_mode(AlarmClock *clock, ClockMode new_mode)
@@ -405,8 +404,6 @@ void change_mode(AlarmClock *clock, ClockMode new_mode)
     clock->mode_seconds = 0;
 }
 
-
-/* TODO Cycilia: print every record, number of uses, total time and kWh. */
 /* Prints every record, then the number of uses, the total time and the
  * estimated energy in kWh. */
 void display_usage_history(const UsageRecord history[], int count, double power_watts)
@@ -441,9 +438,8 @@ void display_usage_history(const UsageRecord history[], int count, double power_
 }
 
 
-/* ================= Adila (TODO) ================= */
+/* ================= Adila ================= */
 
-/* TODO Adila: return 1 if hour is 0-23 and minute is 0-59, otherwise 0. */
 /* Reads one integer from the keyboard. Returns 1 if a number was typed,
  * 0 if not (for example letters). The rest of the line is thrown away.
  * It is written before the functions that use it, so it needs no prototype. */
@@ -458,6 +454,7 @@ int read_integer(int *value)
     }
     return ok;
 }
+
 /* Returns 1 if hour is 0-23 and minute is 0-59, otherwise 0. */
 int validate_time_input(int hour, int minute)
 {
@@ -468,7 +465,6 @@ int validate_time_input(int hour, int minute)
     return 0;
 }
 
-/* TODO Adila: enter Setting, read hour and minute, validate, update the clock. */
 /* Enters Setting, reads and validates hour and minute, updates the clock,
  * then returns to Displaying Time. An invalid entry leaves the time unchanged. */
 void set_current_time(AlarmClock *clock)
@@ -505,7 +501,6 @@ void set_current_time(AlarmClock *clock)
     change_mode(clock, MODE_DISPLAYING_TIME);
 }
 
-/* TODO Adila: read alarm time; store it if valid, else INVALID_ALARM_TIME. */
 /* Reads the alarm time. If valid: stores it and clears the safety fault.
  * If invalid: sets INVALID_ALARM_TIME, disarms the alarm, keeps the old time. */
 void set_alarm_time(AlarmClock *clock)
@@ -545,7 +540,6 @@ void set_alarm_time(AlarmClock *clock)
     change_mode(clock, MODE_DISPLAYING_TIME);
 }
 
-/* TODO Adila: arm or disarm the alarm (refuse while the alarm time is invalid). */
 /* Arms or disarms the alarm. Arming is refused while the alarm time is invalid.
  * Arming also clears the max-snooze fault and resets the snooze counter. */
 void toggle_alarm_enabled(AlarmClock *clock)
@@ -573,7 +567,7 @@ void toggle_alarm_enabled(AlarmClock *clock)
     printf(")\n");
 }
 
-/* ================= Advait (TODO) ================= */
+/* ================= Advait ================= */
 
 /* Moves the clock forward one second (with minute/hour/day roll-over),
  * counts the snooze down, and starts Ringing when the alarm time is reached
