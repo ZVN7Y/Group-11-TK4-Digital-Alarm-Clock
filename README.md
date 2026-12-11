@@ -22,8 +22,9 @@ On Windows (Git Bash or MinGW) run `./alarm_clock.exe` instead.
 
 ## Demo video
 
-[![Watch the video](https://i9.ytimg.com/vi/fIqgi7PnKSk/mqdefault.jpg?sqp=CJz27dgG-oaymwEmCMACELQB8quKqQMa8AEB-AH-DoACuAiKAgwIABABGBYgLSh_MA8=&rs=AOn4CLBvnWondhEQRpOHQcnjNL_Uyat5XQ)](youtube.com/watch?v=fIqgi7PnKSk&feature=youtu.be)
-### [Full video](youtube.com/watch?v=fIqgi7PnKSk&feature=youtu.be)|
+[![Watch the demo video](https://img.youtube.com/vi/fIqgi7PnKSk/hqdefault.jpg)](https://www.youtube.com/watch?v=fIqgi7PnKSk)
+
+### [Full video](https://www.youtube.com/watch?v=fIqgi7PnKSk)
 
 ## Features
 
