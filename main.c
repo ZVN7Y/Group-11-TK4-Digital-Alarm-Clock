@@ -382,6 +382,8 @@ void record_usage(UsageRecord history[], int *count, ClockMode mode, const char 
 }
 
 /* TODO Cycilia: log the old mode's period with record_usage, reset mode_seconds. */
+/* Logs the period of the old mode with record_usage (if it lasted at least
+ * one second), then switches to new_mode and resets mode_seconds. */
 void change_mode(AlarmClock *clock, ClockMode new_mode)
 {
     char setting[MAX_NAME_LEN];
