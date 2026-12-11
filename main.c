@@ -345,7 +345,13 @@ void power_toggle(AlarmClock *clock)
 /* TODO Cycilia: add the "Unknown" check for a mode outside the array. */
 const char *get_mode_name(ClockMode mode)
 {
-    return MODE_NAMES[mode];
+    int m = (int)mode;
+
+    if (m < 0 || m > MODE_SNOOZED)
+    {
+        return "Unknown";
+    }
+    return MODE_NAMES[m];
 }
 
 /* TODO Cycilia: add one record if there is space, else print "history full". */
