@@ -343,6 +343,8 @@ void power_toggle(AlarmClock *clock)
 /* ================= Cycilia (TODO) ================= */
 
 /* TODO Cycilia: add the "Unknown" check for a mode outside the array. */
+/* Returns the mode name from MODE_NAMES, or "Unknown" if the value is
+ * outside the array. */
 const char *get_mode_name(ClockMode mode)
 {
     int m = (int)mode;
