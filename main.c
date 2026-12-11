@@ -444,6 +444,9 @@ void display_usage_history(const UsageRecord history[], int count, double power_
 /* ================= Adila (TODO) ================= */
 
 /* TODO Adila: return 1 if hour is 0-23 and minute is 0-59, otherwise 0. */
+/* Reads one integer from the keyboard. Returns 1 if a number was typed,
+ * 0 if not (for example letters). The rest of the line is thrown away.
+ * It is written before the functions that use it, so it needs no prototype. */
 int read_integer(int *value)
 {
     int ok;
@@ -455,7 +458,7 @@ int read_integer(int *value)
     }
     return ok;
 }
-
+/* Returns 1 if hour is 0-23 and minute is 0-59, otherwise 0. */
 int validate_time_input(int hour, int minute)
 {
     if (hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59)
@@ -466,6 +469,8 @@ int validate_time_input(int hour, int minute)
 }
 
 /* TODO Adila: enter Setting, read hour and minute, validate, update the clock. */
+/* Enters Setting, reads and validates hour and minute, updates the clock,
+ * then returns to Displaying Time. An invalid entry leaves the time unchanged. */
 void set_current_time(AlarmClock *clock)
 {
     int h = 0, m = 0;
@@ -501,6 +506,8 @@ void set_current_time(AlarmClock *clock)
 }
 
 /* TODO Adila: read alarm time; store it if valid, else INVALID_ALARM_TIME. */
+/* Reads the alarm time. If valid: stores it and clears the safety fault.
+ * If invalid: sets INVALID_ALARM_TIME, disarms the alarm, keeps the old time. */
 void set_alarm_time(AlarmClock *clock)
 {
     int h = 0, m = 0;
@@ -539,6 +546,8 @@ void set_alarm_time(AlarmClock *clock)
 }
 
 /* TODO Adila: arm or disarm the alarm (refuse while the alarm time is invalid). */
+/* Arms or disarms the alarm. Arming is refused while the alarm time is invalid.
+ * Arming also clears the max-snooze fault and resets the snooze counter. */
 void toggle_alarm_enabled(AlarmClock *clock)
 {
     /* alarm is on so turn it off */
