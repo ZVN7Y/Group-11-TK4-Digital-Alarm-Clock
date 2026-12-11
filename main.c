@@ -578,9 +578,6 @@ void toggle_alarm_enabled(AlarmClock *clock)
 /* Moves the clock forward one second (with minute/hour/day roll-over),
  * counts the snooze down, and starts Ringing when the alarm time is reached
  * or the snooze time is over. */
-/* Moves the clock forward one second (with minute/hour/day roll-over),
- * counts the snooze down, and starts Ringing when the alarm time is reached
- * or the snooze time is over. */
 void advance_one_second(AlarmClock *clock)
 {
     TimeOfDay *t = &clock->current_time;
@@ -676,7 +673,6 @@ void dismiss_alarm(AlarmClock *clock)
     printf("Alarm dismissed.\n");
 }
 
-/* Switches between 24-hour and 12-hour AM/PM display. */
 /* Switches between 24-hour and 12-hour AM/PM display. */
 void toggle_hour_format(AlarmClock *clock)
 {
