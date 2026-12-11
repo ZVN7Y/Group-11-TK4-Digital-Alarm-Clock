@@ -343,53 +343,225 @@ void power_toggle(AlarmClock *clock)
 /* ================= Cycilia (TODO) ================= */
 
 /* TODO Cycilia: add the "Unknown" check for a mode outside the array. */
+/* Returns the mode name from MODE_NAMES, or "Unknown" if the value is
+ * outside the array. */
 const char *get_mode_name(ClockMode mode)
 {
-    return MODE_NAMES[mode];
+    int m = (int)mode;
+
+    if (m < 0 || m > MODE_SNOOZED)
+    {
+        return "Unknown";
+    }
+    return MODE_NAMES[m];
 }
 
 /* TODO Cycilia: add one record if there is space, else print "history full". */
+/* Adds one record to the history if there is space, otherwise prints a
+ * "history full" warning. The array is never written out of bounds. */
 void record_usage(UsageRecord history[], int *count, ClockMode mode, const char *setting, int duration)
 {
-    printf("[TODO Cycilia] record_usage is not written yet.\n");
+    int i = 0;
+
+    if (*count >= MAX_HISTORY)
+    {
+        printf("Warning: history full, this record was not saved.\n");
+        return;
+    }
+
+    history[*count].mode = mode;
+
+    /* copy the setting text without going past the end of the array */
+    while (setting[i] != '\0' && i < MAX_NAME_LEN - 1)
+    {
+        history[*count].setting[i] = setting[i];
+        i++;
+    }
+    history[*count].setting[i] = '\0';
+
+    history[*count].duration_seconds = duration;
+    (*count)++;
 }
 
 /* TODO Cycilia: log the old mode's period with record_usage, reset mode_seconds. */
+/* Logs the period of the old mode with record_usage (if it lasted at least
+ * one second), then switches to new_mode and resets mode_seconds. */
 void change_mode(AlarmClock *clock, ClockMode new_mode)
 {
+    char setting[MAX_NAME_LEN];
+
+    if (clock->mode_seconds > 0)
+    {
+        snprintf(setting, MAX_NAME_LEN, "%s, alarm %02d:%02d %s",
+                 clock->is_24_hour ? "24H" : "12H",
+                 clock->alarm_time.hour,
+                 clock->alarm_time.minute,
+                 clock->alarm_enabled ? "ON" : "OFF");
+        record_usage(clock->history, &clock->history_count,
+                     clock->mode, setting, clock->mode_seconds);
+    }
+
     clock->mode = new_mode;
+    clock->mode_seconds = 0;
 }
 
+
 /* TODO Cycilia: print every record, number of uses, total time and kWh. */
+/* Prints every record, then the number of uses, the total time and the
+ * estimated energy in kWh. */
 void display_usage_history(const UsageRecord history[], int count, double power_watts)
 {
-    printf("[TODO Cycilia] display_usage_history is not written yet.\n");
+    int i;
+    int total_seconds = 0;
+    double kwh;
+
+    printf("\n===== Usage History =====\n");
+    if (count == 0)
+    {
+        printf("No usage recorded yet.\n");
+    }
+    else
+    {
+        printf("%-4s %-16s %-26s %s\n", "No", "Mode", "Setting", "Duration (s)");
+        for (i = 0; i < count; i++)
+        {
+            printf("%-4d %-16s %-26s %d\n", i + 1,
+                   get_mode_name(history[i].mode),
+                   history[i].setting,
+                   history[i].duration_seconds);
+            total_seconds += history[i].duration_seconds;
+        }
+    }
+
+    kwh = power_watts * total_seconds / 3600.0 / 1000.0;
+    printf("Number of uses : %d\n", count);
+    printf("Total time     : %d s\n", total_seconds);
+    printf("Energy used    : %.6f kWh\n", kwh);
+    printf("=========================\n");
 }
+
 
 /* ================= Adila (TODO) ================= */
 
 /* TODO Adila: return 1 if hour is 0-23 and minute is 0-59, otherwise 0. */
+int read_integer(int *value)
+{
+    int ok;
+    int ch;
+
+    ok = (scanf("%d", value) == 1);
+    while ((ch = getchar()) != '\n' && ch != EOF)
+    {
+    }
+    return ok;
+}
+
 int validate_time_input(int hour, int minute)
 {
+    if (hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59)
+    {
+        return 1;
+    }
     return 0;
 }
 
 /* TODO Adila: enter Setting, read hour and minute, validate, update the clock. */
 void set_current_time(AlarmClock *clock)
 {
-    printf("[TODO Adila] set_current_time is not written yet.\n");
+    int h = 0, m = 0;
+    int valid = 0;
+
+    change_mode(clock, MODE_SETTING);
+
+    printf("Enter hour (0-23): ");
+    if (read_integer(&h))
+    {
+        printf("Enter minute (0-59): ");
+        if (read_integer(&m) && validate_time_input(h, m))
+        {
+            valid = 1;
+        }
+    }
+
+    if (valid)
+    {
+        clock->current_time.hour = h;
+        clock->current_time.minute = m;
+        clock->current_time.second = 0;   /* start from 0 seconds */
+        printf("Time is now ");
+        print_time(&clock->current_time, clock->is_24_hour, 1);
+        printf("\n");
+    }
+    else
+    {
+        printf("Invalid time Hour must be 0-23 and minute 0-59.\n");
+    }
+
+    change_mode(clock, MODE_DISPLAYING_TIME);
 }
 
 /* TODO Adila: read alarm time; store it if valid, else INVALID_ALARM_TIME. */
 void set_alarm_time(AlarmClock *clock)
 {
-    printf("[TODO Adila] set_alarm_time is not written yet.\n");
+    int h = 0, m = 0;
+    int valid = 0;
+
+    change_mode(clock, MODE_SETTING);
+
+    printf("Enter alarm hour (0-23): ");
+    if (read_integer(&h))
+    {
+        printf("Enter alarm minute (0-59): ");
+        if (read_integer(&m) && validate_time_input(h, m))
+        {
+            valid = 1;
+        }
+    }
+
+    if (valid)
+    {
+        clock->alarm_time.hour = h;
+        clock->alarm_time.minute = m;
+        clock->alarm_time.second = 0;
+        clock->safety_status = SAFETY_OK;
+        printf("Alarm set to ");
+        print_time(&clock->alarm_time, clock->is_24_hour, 0);
+        printf("\n");
+    }
+    else
+    {
+        clock->safety_status = SAFETY_INVALID_ALARM_TIME;
+        clock->alarm_enabled = 0;   /* dont let a wrong alarm ring */
+        printf("Invalid alarm time Alarm is turned off.\n");
+    }
+
+    change_mode(clock, MODE_DISPLAYING_TIME);
 }
 
 /* TODO Adila: arm or disarm the alarm (refuse while the alarm time is invalid). */
 void toggle_alarm_enabled(AlarmClock *clock)
 {
-    printf("[TODO Adila] toggle_alarm_enabled is not written yet.\n");
+    /* alarm is on so turn it off */
+    if (clock->alarm_enabled == 1)
+    {
+        clock->alarm_enabled = 0;
+        printf("Alarm is OFF\n");
+        return;
+    }
+
+    /* cannot turn on if the alarm time is invalid */
+    if (clock->safety_status == SAFETY_INVALID_ALARM_TIME)
+    {
+        printf("Cannot turn on the alarm, set a valid alarm time first.\n");
+        return;
+    }
+
+    clock->alarm_enabled = 1;
+    clock->snooze_count = 0;
+    clock->safety_status = SAFETY_OK;   /* clears the snooze warnning if there was one */
+    printf("Alarm is ON (");
+    print_time(&clock->alarm_time, clock->is_24_hour, 0);
+    printf(")\n");
 }
 
 /* ================= Advait (TODO) ================= */
