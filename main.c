@@ -403,10 +403,39 @@ void change_mode(AlarmClock *clock, ClockMode new_mode)
 
 
 /* TODO Cycilia: print every record, number of uses, total time and kWh. */
+/* Prints every record, then the number of uses, the total time and the
+ * estimated energy in kWh. */
 void display_usage_history(const UsageRecord history[], int count, double power_watts)
 {
-    printf("[TODO Cycilia] display_usage_history is not written yet.\n");
+    int i;
+    int total_seconds = 0;
+    double kwh;
+
+    printf("\n===== Usage History =====\n");
+    if (count == 0)
+    {
+        printf("No usage recorded yet.\n");
+    }
+    else
+    {
+        printf("%-4s %-16s %-26s %s\n", "No", "Mode", "Setting", "Duration (s)");
+        for (i = 0; i < count; i++)
+        {
+            printf("%-4d %-16s %-26s %d\n", i + 1,
+                   get_mode_name(history[i].mode),
+                   history[i].setting,
+                   history[i].duration_seconds);
+            total_seconds += history[i].duration_seconds;
+        }
+    }
+
+    kwh = power_watts * total_seconds / 3600.0 / 1000.0;
+    printf("Number of uses : %d\n", count);
+    printf("Total time     : %d s\n", total_seconds);
+    printf("Energy used    : %.6f kWh\n", kwh);
+    printf("=========================\n");
 }
+
 
 /* ================= Adila (TODO) ================= */
 
